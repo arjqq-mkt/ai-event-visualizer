@@ -174,7 +174,9 @@
 </dialog>
 
 <script type="module">
-const VENUE = await (await fetch("/venue.json")).json();
+// The page is static (GitHub Pages); the AI runs in our Cloudflare Worker.
+const API = "https://ai-event-visualizer.scratch-2026-12-08-5f88ae.workers.dev";
+const VENUE = await (await fetch("venue.json")).json();
 const ANGLES = ["the main table and centrepiece", "the view from the entrance", "evening lighting and atmosphere"];
 
 const $ = id => document.getElementById(id);
@@ -212,7 +214,7 @@ const updateLeft = (busy = false) => {
 updateLeft();
 
 async function generateIdea(angle) {
-  const r = await fetch("/api/idea", {
+  const r = await fetch(`${API}/api/idea`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ space, style, prompt, angle }),
   });
