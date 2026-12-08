@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan your event</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>
+  /* Venue branding lives in these tokens and in VENUE below. */
+  :root {
+    --ink: #1D2B3A;
+    --paper: #F4F5F7;
+    --card: #FFFFFF;
+    --accent: #2F6F5E;
+    --muted: #5F6B78;
+    --line: #DADFE5;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.5 "Bricolage Grotesque", system-ui, sans-serif;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px clamp(16px, 4vw, 40px); background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  .logo {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-weight: 700;
+  }
+  header strong { font-size: 18px; }
+  header .saved-btn { margin-left: auto; }
+
+  main {
+    display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 32px;
+    padding: 32px clamp(16px, 4vw, 40px); max-width: 1320px; margin: 0 auto;
+  }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+  h1 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .lede { color: var(--muted); margin: 0 0 24px; }
+  h2 { font-size: 15px; margin: 24px 0 10px; }
+
+  .spaces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .space {
+    border: 2px solid transparent; border-radius: 10px; padding: 0; background: none; cursor: pointer; text-align: left;
+  }
+  .space img, .space .ph { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; display: block; }
+  .space span { display: block; font-size: 13px; padding: 4px 2px; }
+  .space[aria-pressed="true"] { border-color: var(--accent); }
+
+  textarea {
+    width: 100%; min-height: 110px; resize: vertical; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .primary {
+    width: 100%; margin-top: 24px; padding: 14px; border: 0; border-radius: var(--radius);
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 17px; cursor: pointer;
+  }
+  .primary:disabled { opacity: .5; cursor: not-allowed; }
+  .ghost {
+    border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 16px; cursor: pointer;
+  }
+  .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  .empty {
+    display: grid; place-items: center; text-align: center; min-height: 420px; color: var(--muted);
+    border: 2px dashed var(--line); border-radius: var(--radius); padding: 24px;
+  }
+  .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  .idea { background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+  .shot { position: relative; aspect-ratio: 4/3; }
+  .shot img, .shot .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shot .tint { position: absolute; inset: 0; mix-blend-mode: soft-light; }
+  .shot .tag {
+    position: absolute; left: 10px; top: 10px; background: rgba(255,255,255,.92); border-radius: 6px;
+    padding: 2px 8px; font-size: 12px; font-weight: 600;
+  }
+  .error { color: #b3261e; margin: 0 0 16px; overflow-wrap: anywhere; }
+  .loading { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .loading { animation: none; } }
+  .ph { background: linear-gradient(135deg, #9aa7b4, #c9d1d9); }
+  .idea-body { padding: 14px 16px 16px; }
+  .idea-body h3 { margin: 0 0 4px; font-size: 17px; }
+  .idea-body p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .idea .ghost[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .idea { animation: in .35s ease both; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { .idea { animation: none; } }
+
+  .refine { display: flex; gap: 8px; margin-bottom: 20px; }
+  .refine input { flex: 1; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  .results-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .results-head h2 { font-size: 20px; margin: 0 0 12px; }
+
+  dialog { border: 0; border-radius: var(--radius); padding: 24px; width: min(480px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(29,43,58,.5); }
+  dialog h2 { font-size: 22px; margin: 0 0 4px; }
+  .saved-list { display: flex; gap: 8px; overflow-x: auto; margin: 12px 0; }
+  .saved-list .shot { width: 110px; flex: none; border-radius: 8px; overflow: hidden; }
+  label { display: block; font-size: 14px; margin-top: 12px; }
+  label input { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .actions .primary { width: auto; margin: 0; padding: 10px 20px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" id="logo"></div>
+  <strong id="venue-name"></strong>
+  <button class="ghost saved-btn" id="open-send" disabled>Send saved ideas (0)</button>
+</header>
+
+<main>
+  <section aria-label="Describe your event">
+    <h1>See your event in our space</h1>
+    <p class="lede">Describe what you have in mind and we'll show you design ideas in our real rooms.</p>
+
+    <h2>Pick a space</h2>
+    <div class="spaces" id="spaces"></div>
+
+    <h2><label for="prompt" style="margin:0">Describe your event</label></h2>
+    <textarea id="prompt" placeholder="A Minecraft birthday for 40 guests in blue and green"></textarea>
+
+    <h2>Style</h2>
+    <div class="chips" id="styles"></div>
+
+    <button class="primary" id="go">Show me ideas</button>
+    <p class="note" id="left"></p>
+  </section>
+
+  <section aria-live="polite" id="results">
+    <div class="empty">
+      <div>
+        <p style="font-size:18px;color:var(--ink);margin:0 0 4px">Your ideas will appear here</p>
+        <p style="margin:0">Try a theme, guest count and a few colours.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="send">
+  <form method="dialog" id="send-form">
+    <h2>Send to the venue</h2>
+    <p class="lede" style="margin:0">Our events team will reply within one working day.</p>
+    <div class="saved-list" id="saved-list"></div>
+    <label>Your name <input name="name" required autocomplete="name"></label>
+    <div class="row">
+      <label>Email <input name="email" type="email" required autocomplete="email"></label>
+      <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
+    </div>
+    <div class="row">
+      <label>Event date <input name="date" type="date"></label>
+      <label>Guests <input name="guests" type="number" min="1"></label>
+    </div>
+    <div class="actions">
+      <button class="ghost" type="button" id="cancel">Cancel</button>
+      <button class="primary" type="submit">Send enquiry</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+const VENUE = await (await fetch("/venue.json")).json();
+const ANGLES = ["the main table and centrepiece", "the view from the entrance", "evening lighting and atmosphere"];
+
+const $ = id => document.getElementById(id);
+let space = 0, style = VENUE.styles[0], used = 0, prompt = "", nextId = 0;
+const saved = [];
+
+$("logo").textContent = VENUE.name[0];
+$("venue-name").textContent = VENUE.name;
+document.title = `Plan your event, ${VENUE.name}`;
+
+const img = (src, alt) => `<img src="${src}" alt="${alt}" onerror="this.outerHTML='<div class=ph></div>'">`;
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+$("spaces").innerHTML = VENUE.spaces.map((s, i) =>
+  `<button class="space" aria-pressed="${i === 0}" data-i="${i}">${img(s.photo, "")}<span>${s.name}</span></button>`).join("");
+$("spaces").onclick = e => {
+  const b = e.target.closest(".space"); if (!b) return;
+  space = +b.dataset.i;
+  document.querySelectorAll(".space").forEach(x => x.setAttribute("aria-pressed", x === b));
+};
+
+$("styles").innerHTML = VENUE.styles.map((s, i) => `<button class="chip" aria-pressed="${i === 0}">${s}</button>`).join("");
+$("styles").onclick = e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  style = b.textContent;
+  document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+};
+
+const updateLeft = (busy = false) => {
+  const left = VENUE.imageLimit - used;
+  $("left").textContent = `${left} of ${VENUE.imageLimit} ideas left this visit. Every image is a concept, not an exact setup.`;
+  $("go").disabled = busy || left <= 0;
+  $("go").textContent = busy ? "Creating your ideas…" : "Show me ideas";
+};
+updateLeft();
+
+async function generateIdea(angle) {
+  const r = await fetch("/api/idea", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ space, style, prompt, angle }),
+  });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(json.error || `Something went wrong (${r.status})`);
+  return { id: String(++nextId), space: VENUE.spaces[space], image: json.image, title: `${style}, ${angle}`, text: prompt };
+}
+
+const card = i => `
+  <article class="idea">
+    <div class="shot">${img(i.image, `Concept for ${esc(i.text)}`)}<span class="tag">Concept</span></div>
+    <div class="idea-body">
+      <h3>${esc(i.title)}</h3>
+      <p>${esc(i.text)}</p>
+      <button class="ghost" aria-pressed="${saved.some(s => s.id === i.id)}" data-id="${i.id}">${saved.some(s => s.id === i.id) ? "Saved" : "Save idea"}</button>
+    </div>
+  </article>`;
+
+const loadingCard = `<article class="idea"><div class="shot ph loading"></div><div class="idea-body"><h3>Creating…</h3><p>This takes about 10 to 20 seconds.</p></div></article>`;
+
+function render(ideas, errors, pending = 0) {
+  $("results").innerHTML = `
+    <div class="results-head"><h2>Ideas for the ${esc(VENUE.spaces[space].name)}</h2></div>
+    <form class="refine" id="refine">
+      <input id="refine-text" placeholder="Change something: more balloons, warmer lighting…" aria-label="Refine the ideas">
+      <button class="ghost" ${pending ? "disabled" : ""}>Update</button>
+    </form>
+    ${errors.length ? `<p class="error" role="alert">${esc(errors[0])}</p>` : ""}
+    <div class="ideas">${ideas.map(card).join("")}${loadingCard.repeat(pending)}</div>`;
+  $("refine").onsubmit = e => {
+    e.preventDefault();
+    const extra = $("refine-text").value.trim(); if (!extra) return;
+    prompt = `${prompt}. Change: ${extra}`;
+    run();
+  };
+  $("results").querySelectorAll("[data-id]").forEach(b => b.onclick = () => {
+    const idea = ideas.find(i => i.id === b.dataset.id);
+    const at = saved.findIndex(s => s.id === idea.id);
+    at < 0 ? saved.push(idea) : saved.splice(at, 1);
+    b.setAttribute("aria-pressed", at < 0);
+    b.textContent = at < 0 ? "Saved" : "Save idea";
+    $("open-send").textContent = `Send saved ideas (${saved.length})`;
+    $("open-send").disabled = !saved.length;
+  });
+}
+
+async function run() {
+  const n = Math.min(3, VENUE.imageLimit - used);
+  if (n <= 0) return updateLeft();
+  updateLeft(true);
+  render([], [], n);
+  const results = await Promise.allSettled(ANGLES.slice(0, n).map(generateIdea));
+  const ideas = results.filter(r => r.status === "fulfilled").map(r => r.value);
+  used += ideas.length; // failed images aren't counted, same as the server
+  updateLeft();
+  render(ideas, results.filter(r => r.status === "rejected").map(r => r.reason.message));
+}
+
+$("go").onclick = () => {
+  prompt = $("prompt").value.trim();
+  if (!prompt) { $("prompt").focus(); $("prompt").placeholder = "Tell us the theme, guests and colours first"; return; }
+  run();
+};
+
+$("open-send").onclick = () => {
+  $("saved-list").innerHTML = saved.map(i => `<div class="shot">${img(i.image, "")}</div>`).join("");
+  $("send").showModal();
+};
+$("cancel").onclick = () => $("send").close();
+$("send-form").onsubmit = e => {
+  const f = new FormData(e.target);
+  // shortcut: opens the visitor's email app without the images; add a server route that emails the venue with them attached.
+  const body = [
+    `Name: ${f.get("name")}`, `Email: ${f.get("email")}`, `Phone: ${f.get("phone")}`,
+    `Date: ${f.get("date")}`, `Guests: ${f.get("guests")}`, "",
+    "Saved ideas:", ...saved.map(i => `- ${i.space.name}: ${i.title}. ${i.text}`),
+  ].join("\n");
+  location.href = `mailto:${VENUE.email}?subject=${encodeURIComponent("Event enquiry")}&body=${encodeURIComponent(body)}`;
+  $("results").insertAdjacentHTML("afterbegin", `<p class="note" style="font-size:15px;color:var(--accent);margin:0 0 16px">Enquiry ready to send. Check your email app.</p>`);
+};
+</script>
+</body>
+</html>
