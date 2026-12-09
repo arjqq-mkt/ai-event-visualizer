@@ -102,6 +102,7 @@ export default {
       return send(200, { image: await idea(env, { space: b.space, prompt, style: b.style, angle }) });
     } catch (e) {
       console.error(e); // full details stay in the Worker logs, visitors get a plain message
+      if (/4006/.test(e.message)) return send(503, { error: "We've reached today's limit for new ideas. Please come back tomorrow." }); // free daily AI allowance used up
       return send(502, { error: "We couldn't create this idea right now. Please try again in a few minutes." });
     }
   },
