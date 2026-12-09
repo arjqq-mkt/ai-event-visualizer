@@ -55,7 +55,7 @@ async function idea(env, { space, prompt, style, angle }) {
   form.append("height", "768");
   // The bigger model sometimes refuses a harmless prompt (its safety filter), so fall back to the faster one.
   let lastError;
-  for (const model of [env.IMAGE_MODEL, FALLBACK_MODEL]) {
+  for (const model of new Set([env.IMAGE_MODEL, FALLBACK_MODEL])) { // Set: don't retry the same model twice
     try {
       const body = new Response(form);
       const out = await env.AI.run(model, { multipart: { body: body.body, contentType: body.headers.get("content-type") } });
