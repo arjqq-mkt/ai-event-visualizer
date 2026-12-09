@@ -9,12 +9,12 @@
 <style>
   /* Venue branding lives in these tokens and in VENUE below. */
   :root {
-    --ink: #1D2B3A;
-    --paper: #F4F5F7;
+    --ink: #141414;
+    --paper: #F3F3F3;
     --card: #FFFFFF;
-    --accent: #2F6F5E;
-    --muted: #5F6B78;
-    --line: #DADFE5;
+    --accent: #C8102E;
+    --muted: #5C5C5C;
+    --line: #DCDCDC;
     --radius: 14px;
   }
   * { box-sizing: border-box; }
@@ -27,8 +27,10 @@
 
   header {
     display: flex; align-items: center; gap: 12px;
-    padding: 16px clamp(16px, 4vw, 40px); background: var(--card); border-bottom: 1px solid var(--line);
+    padding: 16px clamp(16px, 4vw, 40px); background: var(--ink); color: #fff; border-bottom: 4px solid var(--accent);
   }
+  header .ghost { background: transparent; color: #fff; border-color: #6a6a6a; }
+  header .ghost:disabled { opacity: .55; cursor: not-allowed; }
   .logo {
     width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff;
     display: grid; place-items: center; font-weight: 700;
@@ -106,7 +108,7 @@
   .results-head h2 { font-size: 20px; margin: 0 0 12px; }
 
   dialog { border: 0; border-radius: var(--radius); padding: 24px; width: min(480px, calc(100vw - 32px)); }
-  dialog::backdrop { background: rgba(29,43,58,.5); }
+  dialog::backdrop { background: rgba(20,20,20,.6); }
   dialog h2 { font-size: 22px; margin: 0 0 4px; }
   .saved-list { display: flex; gap: 8px; overflow-x: auto; margin: 12px 0; }
   .saved-list .shot { width: 110px; flex: none; border-radius: 8px; overflow: hidden; }
@@ -126,11 +128,13 @@
 
 <main>
   <section aria-label="Describe your event">
-    <h1>See your event in our space</h1>
-    <p class="lede">Describe what you have in mind and we'll show you design ideas in our real rooms.</p>
+    <h1>See your event in our function room</h1>
+    <p class="lede">Describe what you have in mind and we'll show you design ideas in our real room.</p>
 
-    <h2>Pick a space</h2>
-    <div class="spaces" id="spaces"></div>
+    <div id="space-picker" hidden>
+      <h2>Pick a space</h2>
+      <div class="spaces" id="spaces"></div>
+    </div>
 
     <h2><label for="prompt" style="margin:0">Describe your event</label></h2>
     <textarea id="prompt" placeholder="A Minecraft birthday for 40 guests in blue and green"></textarea>
@@ -175,12 +179,12 @@
 
 <script type="module">
 // The page is static (GitHub Pages); the AI runs in our Cloudflare Worker.
-const API = "https://ai-event-visualizer.scratch-2026-12-08-5f88ae.workers.dev";
+const API = location.hostname === "localhost" ? "http://localhost:8787" : "https://ai-event-visualizer.scratch-2026-12-08-5f88ae.workers.dev";
 const VENUE = await (await fetch("venue.json")).json();
 const ANGLES = ["the main table and centrepiece", "the view from the entrance", "evening lighting and atmosphere"];
 
 const $ = id => document.getElementById(id);
-let space = 0, style = VENUE.styles[0], used = 0, prompt = "", nextId = 0;
+let space = 0, style = VENUE.styles[0], prompt = "", nextId = 0;
 const saved = [];
 
 $("logo").textContent = VENUE.name[0];
@@ -190,6 +194,7 @@ document.title = `Plan your event, ${VENUE.name}`;
 const img = (src, alt) => `<img src="${src}" alt="${alt}" onerror="this.outerHTML='<div class=ph></div>'">`;
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+$("space-picker").hidden = VENUE.spaces.length < 2; // one room: nothing to pick
 $("spaces").innerHTML = VENUE.spaces.map((s, i) =>
   `<button class="space" aria-pressed="${i === 0}" data-i="${i}">${img(s.photo, "")}<span>${s.name}</span></button>`).join("");
 $("spaces").onclick = e => {
@@ -205,13 +210,11 @@ $("styles").onclick = e => {
   document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
 };
 
-const updateLeft = (busy = false) => {
-  const left = VENUE.imageLimit - used;
-  $("left").textContent = `${left} of ${VENUE.imageLimit} ideas left this visit. Every image is a concept, not an exact setup.`;
-  $("go").disabled = busy || left <= 0;
+$("left").textContent = "Every image is a concept, not an exact setup.";
+const setBusy = busy => {
+  $("go").disabled = busy;
   $("go").textContent = busy ? "Creating your ideas…" : "Show me ideas";
 };
-updateLeft();
 
 async function generateIdea(angle) {
   const r = await fetch(`${API}/api/idea`, {
@@ -262,14 +265,11 @@ function render(ideas, errors, pending = 0) {
 }
 
 async function run() {
-  const n = Math.min(3, VENUE.imageLimit - used);
-  if (n <= 0) return updateLeft();
-  updateLeft(true);
-  render([], [], n);
-  const results = await Promise.allSettled(ANGLES.slice(0, n).map(generateIdea));
+  setBusy(true);
+  render([], [], ANGLES.length);
+  const results = await Promise.allSettled(ANGLES.map(generateIdea));
   const ideas = results.filter(r => r.status === "fulfilled").map(r => r.value);
-  used += ideas.length; // failed images aren't counted, same as the server
-  updateLeft();
+  setBusy(false);
   render(ideas, results.filter(r => r.status === "rejected").map(r => r.reason.message));
 }
 

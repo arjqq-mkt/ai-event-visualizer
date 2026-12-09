@@ -3,5 +3,8 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-11-01",
   "ai": { "binding": "AI" },
+  "vars": { "IMAGE_MODEL": "@cf/black-forest-labs/flux-2-klein-9b" },
+  // Not a cap on ideas per visitor: only stops scripts from draining the AI quota. 12 images a minute per person is about 4 normal searches.
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 12, "period": 60 } }],
   "observability": { "enabled": true }
 }
